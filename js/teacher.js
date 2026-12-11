@@ -56,7 +56,7 @@ function integrityBox(k, o) {
 <p>${I.issues.length ? I.issues.map(x => '⚠️ ' + esc(x)).join('<br>') : (o.ver ? '✔ ' + esc(tr('tVerOk', { n: o.ver.ok })) : esc(tr('tNoVer')))}</p>
 ${I.codeDone ? `<div class="row-btns"><button class="btn" data-act="tverify" data-a="${esc(k)}">🔍 ${tr('tVerify')}</button></div>` : ''}`;
 }
-/* efekty kształcenia: INF.03.5 Programowanie aplikacji internetowych (części dotyczące PHP) – brzmienie skrócone */
+/* efekty kształcenia: INF.03.5 Programowanie aplikacji internetowych (zob. APPCFG.ek) – brzmienie skrócone */
 const EKS = APPCFG.ek;
 function ekTable(C, list) {
   const lg = S.lang === 'en' ? 'en' : 'pl';
