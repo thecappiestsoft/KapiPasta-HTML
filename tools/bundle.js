@@ -13,5 +13,6 @@ html = html.replace(/<link rel="stylesheet" href="(?!https?:)([^"?]+)(?:\?[^"]*)
 html = html.replace(/<script src="(?!https?:)([^"?]+)(?:\?[^"]*)?"><\/script>/g, (_, f) => inline(f));
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
 const out = path.join(ROOT, 'dist', 'kapipasta-html.html');
+if (fs.existsSync(path.join(ROOT, "icon.svg"))) html = html.replace(/<link rel="icon" href="icon.svg"[^>]*>/, () => `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${fs.readFileSync(path.join(ROOT, "icon.svg")).toString("base64")}">`);
 fs.writeFileSync(out, html);
 console.log('written', path.relative(ROOT, out), Math.round(html.length / 1024) + ' KB');
