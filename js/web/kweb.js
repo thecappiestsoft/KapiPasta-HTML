@@ -277,6 +277,7 @@ function RUNNER(cfg) {
     if (!cfg.check) { send({ type: 'ready', title: D.title }); return; }
     // czekamy, aż ramka zostanie wyrenderowana (inaczej innerText działa jak textContent)
     for (let i = 0; i < 60 && D.body && !D.body.getClientRects().length; i++) await wait(16);
+    for (let i = 0; i < 60 && [...D.images].some(im => !im.complete); i++) await wait(16);   // obrazy (data:) muszą się wczytać przed pomiarem układu
     adv(0); await wait(0); adv(0);
     for (const s of cfg.steps || []) await step(s);
     if (cfg.settle) adv(cfg.settle);

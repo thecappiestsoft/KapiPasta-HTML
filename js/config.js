@@ -2,7 +2,7 @@
 window.APPCFG = {
   app: 'kapihtml', ls: 'kapihtml-v1', lst: 'kapihtml-teacher-v1', pfx: 'KAPIHTML1', short: 'HTML',
   courses: {
-    html: { name: 'HTML5', ide: 'pma', ext: 'html', logo: 'HTML', fw: 'HTML5 · VS Code · Chrome', main: 'index.html', lang: 'html', clet: 'H', bar: ['🌐 Live Server: 127.0.0.1:5500', '📁 kapi-www'] },
+    html: { name: 'HTML5', ide: 'pma', ext: 'html', logo: 'HTML', fw: 'HTML5 · Chrome', main: 'index.html', lang: 'html', clet: 'H', bar: ['🌐 Live Server: 127.0.0.1:5500', '📁 kapi-www'] },
   },
   themes: ['hydraulik', 'kartograf', 'ogrodnik'],
   thico: { hydraulik: '🔧', kartograf: '🗺️', ogrodnik: '🌻' },

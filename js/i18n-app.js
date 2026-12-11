@@ -15,7 +15,7 @@ Object.assign(UI.pl, {
   th_ogrodnik: 'Ogrodnik', th_ogrodnikd: 'Ogród Kapi – grządki, kalendarz siewu, katalog roślin i porady',
   badCode: 'To nie jest poprawny plik postępu KapiPasta - HTML albo został zmieniony.',
   sandboxD: 'Własne strony HTML (z CSS i JavaScriptem)',
-  tips: ['Każdy dokument zaczynaj od <!DOCTYPE html>.', 'Element <img> zawsze potrzebuje atrybutu alt.', 'Nagłówki h1–h6 układaj po kolei, bez przeskakiwania poziomów.', 'Atrybut id musi być unikalny na stronie.', 'Pole formularza potrzebuje name, żeby jego wartość została wysłana.', 'Znaczniki zamykaj w odwrotnej kolejności niż otwierasz.', 'Sprawdzaj stronę walidatorem.', 'Tabela: wiersze <tr>, komórki <td>, nagłówki <th>.', 'Do wyróżnienia znaczenia używaj <strong> i <em>.', 'Odnośnik do sekcji strony: href="#id".'],
+  tips: ['Każdy dokument zaczynaj od &lt;!DOCTYPE html&gt;.', 'Element &lt;img&gt; zawsze potrzebuje atrybutu alt.', 'Nagłówki h1–h6 układaj po kolei, bez przeskakiwania poziomów.', 'Atrybut id musi być unikalny na stronie.', 'Pole formularza potrzebuje name, żeby jego wartość została wysłana.', 'Znaczniki zamykaj w odwrotnej kolejności niż otwierasz.', 'Sprawdzaj stronę walidatorem.', 'Tabela: wiersze &lt;tr&gt;, komórki &lt;td&gt;, nagłówki &lt;th&gt;.', 'Do wyróżnienia znaczenia używaj &lt;strong&gt; i &lt;em&gt;.', 'Odnośnik do sekcji strony: href="#id".'],
 });
 Object.assign(UI.en, {
   appShort: 'HTML', tagline: 'HTML with Kapi the capybara – from the first tag to the INF.03 exam',
@@ -25,5 +25,5 @@ Object.assign(UI.en, {
   th_ogrodnik: 'Gardener', th_ogrodnikd: 'Kapi’s garden – beds, a sowing calendar, a plant catalogue and tips',
   badCode: 'This is not a valid KapiPasta - HTML progress file or it has been changed.',
   sandboxD: 'Your own HTML pages (with CSS and JavaScript)',
-  tips: ['Start every document with <!DOCTYPE html>.', 'An <img> always needs an alt attribute.', 'Use headings h1–h6 in order, without skipping levels.', 'An id must be unique on the page.', 'A form field needs a name to be sent.', 'Close tags in reverse order of opening.', 'Check your page with the validator.', 'Tables: rows <tr>, cells <td>, headers <th>.', 'Use <strong> and <em> to stress meaning.', 'A link to a page section: href="#id".'],
+  tips: ['Start every document with &lt;!DOCTYPE html&gt;.', 'An &lt;img&gt; always needs an alt attribute.', 'Use headings h1–h6 in order, without skipping levels.', 'An id must be unique on the page.', 'A form field needs a name to be sent.', 'Close tags in reverse order of opening.', 'Check your page with the validator.', 'Tables: rows &lt;tr&gt;, cells &lt;td&gt;, headers &lt;th&gt;.', 'Use &lt;strong&gt; and &lt;em&gt; to stress meaning.', 'A link to a page section: href="#id".'],
 });
