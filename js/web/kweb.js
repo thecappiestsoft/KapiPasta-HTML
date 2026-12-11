@@ -333,6 +333,8 @@ const AUTOCLOSE = { p: /^(address|article|aside|blockquote|details|div|dl|fields
 const OPT_END = new Set(['p', 'li', 'dt', 'dd', 'option', 'tr', 'td', 'th', 'thead', 'tbody', 'tfoot', 'colgroup', 'html', 'head', 'body', 'optgroup', 'caption']);
 const INLINE = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'label', 'button']);
 const BLOCK = new Set(['address', 'article', 'aside', 'blockquote', 'div', 'dl', 'fieldset', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
+const OBSOLETE = new Set(['center', 'font', 'marquee', 'big', 'strike', 'tt', 'acronym', 'frame', 'frameset', 'applet', 'basefont', 'blink', 'dir']);
+const OBS_ATTR = ['align', 'bgcolor', 'valign', 'border', 'cellpadding', 'cellspacing', 'background', 'color', 'face'];
 KWEB.validate = function (src, lg) {
   const PL = lg !== 'en'; const errs = []; const add = (code, line, pl, en) => errs.push({ code, line, msg: PL ? pl : en });
   const s = String(src); const lineAt = i => s.slice(0, i).split('\n').length;
@@ -351,6 +353,9 @@ KWEB.validate = function (src, lg) {
       if (name === 'img' && attrs.alt === undefined) add('alt', ln, 'Element <img> musi mieć atrybut alt.', 'An <img> element must have an alt attribute.');
       if (name === 'img' && attrs.src === undefined) add('src', ln, 'Element <img> musi mieć atrybut src.', 'An <img> element must have a src attribute.');
       if (name === 'a' && attrs.href === undefined && attrs.name === undefined && attrs.id === undefined) { /* dozwolone: kotwica bez href */ }
+      if (OBSOLETE.has(name)) add('obsolete', ln, `Element <${name}> jest przestarzały (nie istnieje w HTML5) – użyj CSS.`, `The <${name}> element is obsolete in HTML5 – use CSS.`);
+      for (const an of OBS_ATTR) if (attrs[an] !== undefined && !(an === 'border' && name === 'table' && /^(1|)$/.test(attrs[an]))) add('obsattr', ln, `Atrybut „${an}” w <${name}> jest przestarzały – użyj CSS.`, `The “${an}” attribute on <${name}> is obsolete – use CSS.`);
+      if (name === 'a' && stack.some(x => x.n === 'a')) add('nest', ln, 'Odnośnik <a> nie może być wewnątrz innego <a>.', 'An <a> cannot be inside another <a>.');
       if (name === 'title') hasTitle = true;
       if (name === 'meta' && (attrs.charset !== undefined || /charset=/i.test(attrs.content || ''))) hasCharset = true;
       if (name === 'html') { sawHtml = true; htmlLang = attrs.lang === undefined ? null : attrs.lang; }
