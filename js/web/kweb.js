@@ -194,7 +194,7 @@ function RUNNER(cfg) {
     const el = typeof v === 'string' ? q(v) : Array.isArray(v) ? q(v[0]) : null;
     const miss = sel => { W.__kwLog.push({ k: 'error', s: '[test] brak elementu: ' + sel }); };
     switch (k) {
-      case 'click': if (!el) return miss(v); el.click(); break;
+      case 'click': { if (!el) return miss(v); el.click(); const lb = el.closest && el.closest('label'); const c = lb && lb.control; if (c && D.activeElement !== c && !c.disabled) try { c.focus(); } catch (e) { } break; }   // kliknięcie etykiety ustawia fokus na polu (headless nie zawsze to robi)
       case 'dblclick': if (!el) return miss(v); fire(el, 'dblclick'); break;
       case 'hover': if (!el) return miss(v); fire(el, 'mouseover'); fire(el, 'mouseenter'); break;
       case 'leave': if (!el) return miss(v); fire(el, 'mouseout'); fire(el, 'mouseleave'); break;
