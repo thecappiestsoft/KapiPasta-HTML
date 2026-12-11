@@ -119,6 +119,10 @@ function HOOK(cfg) {
   C.clear = () => { LOG.length = 0; send({ type: 'clear' }); };
   const onErr = (e, where) => { const name = (e && e.name) || 'Error'; const msg = (e && e.message) || String(e); const line = e && e.__line; ERR.push({ name, msg, line }); const ent = { k: 'error', s: 'Uncaught ' + name + ': ' + msg + (line ? ' (' + (e.__file || 'index.html') + ':' + line + ')' : ''), err: name }; LOG.push(ent); send({ type: 'log', e: ent }); };
   W.__kwErr = onErr;
+  /* fokus zapamiętujemy też sami – Chromium headless w ukrytej ramce nie zawsze ustawia activeElement */
+  W.__kwFoc = null;
+  try { const HP = W.HTMLElement.prototype, of = HP.focus, ob = HP.blur; HP.focus = function () { W.__kwFoc = this; return of.apply(this, arguments); }; HP.blur = function () { if (W.__kwFoc === this) W.__kwFoc = null; return ob.apply(this, arguments); }; } catch (x) { }
+  W.document.addEventListener('focusin', e => { W.__kwFoc = e.target; }, true);
   W.addEventListener('error', ev => { if (ev.error || ev.message) { const e = ev.error || { name: 'Error', message: ev.message }; try { e.__line = ev.lineno; e.__file = (ev.filename || '').replace(/^.*\//, '') || null; } catch (x) { } onErr(e); } ev.preventDefault(); });
   W.addEventListener('unhandledrejection', ev => { onErr(ev.reason instanceof Error ? ev.reason : { name: 'Error', message: String(ev.reason) }); ev.preventDefault(); });
   /* okna dialogowe */
@@ -267,7 +271,7 @@ function RUNNER(cfg) {
       case 'paths': return (cfg.refs || []).join('\n');
       case 'store': { const a = W.localStorage.__all ? W.localStorage.__all() : {}; return Object.keys(a).sort().map(k => k + '=' + a[k]).join('\n'); }
       case 'js': try { const v = (0, eval)(rest); return typeof v === 'string' ? v : JSON.stringify(v); } catch (e) { return 'ERR ' + e.name; }
-      case 'focus': { const a = D.activeElement; return a && a !== D.body ? (a.id || a.name || a.tagName.toLowerCase()) : ''; }
+      case 'focus': { let a = D.activeElement; if ((!a || a === D.body) && W.__kwFoc && W.__kwFoc.isConnected) a = W.__kwFoc; return a && a !== D.body ? (a.id || a.name || a.tagName.toLowerCase()) : ''; }
       case 'scroll': return String(Math.round(W.scrollY));
     }
     return '?' + p;
