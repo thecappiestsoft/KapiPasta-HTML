@@ -28,10 +28,12 @@ function inlineAssets(html, files) {
     if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
     const m = /href\s*=\s*["']([^"']+)["']|href\s*=\s*([^\s>]+)/i.exec(tag); if (!m) return tag;
     const href = m[1] || m[2];
-    if (/bootstrap(\.min)?\.css/i.test(href)) return VENDOR.bootstrapCss ? `<style data-file="bootstrap.min.css">${VENDOR.bootstrapCss}</style>` : tag;
-    const f = fileOf(files, href); if (!f) return `<!-- brak pliku ${href} -->`;
+    // element <link> zostaje (dla sond i podglądu struktury), ale z pustym adresem; treść pliku trafia do <style>
+    const keep = tag.replace(/\shref\s*=\s*(["'])[^"']*\1|\shref\s*=\s*[^\s>]+/i, ` href="data:text/css," data-kw-href="${href.replace(/"/g, '&quot;')}"`);
+    if (/bootstrap(\.min)?\.css/i.test(href)) return VENDOR.bootstrapCss ? `${keep}<style data-file="bootstrap.min.css">${VENDOR.bootstrapCss}</style>` : tag;
+    const f = fileOf(files, href); if (!f) return keep;
     const media = (/media\s*=\s*["']([^"']+)["']/i.exec(tag) || [])[1];
-    return `<style data-file="${f}"${media ? ` media="${media}"` : ''}>${withData(String(files[f]), files).replace(/\r?\n/g, ' ')}</style>`;
+    return `${keep}<style data-file="${f}"${media ? ` media="${media}"` : ''}>${withData(String(files[f]), files).replace(/\r?\n/g, ' ')}</style>`;
   });
   html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (all, a, src, b) => {
     if (/bootstrap(\.bundle)?(\.min)?\.js/i.test(src)) return VENDOR.bootstrapJs ? `<script data-file="bootstrap.bundle.min.js">${escScript(VENDOR.bootstrapJs)}</script>` : '';
@@ -223,7 +225,7 @@ function RUNNER(cfg) {
       case 'text': return nrm(rest ? qa(rest).map(e => e.innerText).join('\n') : (D.body ? D.body.innerText : ''));
       case 'dom': return shape(rest ? (q(rest) || D.createElement('x')) : D.body || D.documentElement, true);
       case 'tags': return shape(rest ? (q(rest) || D.createElement('x')) : D.body || D.documentElement, false);
-      case 'head': { const h = D.head; if (!h) return ''; return [...h.children].filter(e => !/^(script|style)$/i.test(e.tagName) && !e.hasAttribute('data-kw')).map(e => e.tagName.toLowerCase() + [...e.attributes].filter(a => a.name !== 'data-file').map(a => ' ' + a.name + '=' + lc3(a.value)).sort().join('') + (e.tagName === 'TITLE' ? ' "' + e.textContent.trim() + '"' : '')).join('\n') + '\nlang=' + (D.documentElement.getAttribute('lang') || '') + '\ndoctype=' + (D.doctype ? D.doctype.name : ''); }
+      case 'head': { const h = D.head; if (!h) return ''; return [...h.children].filter(e => !/^(script|style)$/i.test(e.tagName) && !e.hasAttribute('data-kw')).map(e => e.tagName.toLowerCase() + [...e.attributes].filter(a => a.name !== 'data-file' && !(a.name === 'href' && e.hasAttribute('data-kw-href'))).map(a => ' ' + (a.name === 'data-kw-href' ? 'href' : a.name) + '=' + lc3(a.value)).sort().join('') + (e.tagName === 'TITLE' ? ' "' + e.textContent.trim() + '"' : '')).join('\n') + '\nlang=' + (D.documentElement.getAttribute('lang') || '') + '\ndoctype=' + (D.doctype ? D.doctype.name : ''); }
       case 'title': return D.title;
       case 'count': return String(qa(rest).length);
       case 'css': { const [sel, props] = parseSel(rest); return qa(sel).map(e => { const cs = getComputedStyle(e); return props.map(pr => pr + '=' + cssVal(cs.getPropertyValue(pr))).join(';'); }).join('\n') || '(brak)'; }
