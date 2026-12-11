@@ -123,7 +123,7 @@ function HOOK(cfg) {
   W.__kwFoc = null;
   try { const HP = W.HTMLElement.prototype, of = HP.focus, ob = HP.blur; HP.focus = function () { W.__kwFoc = this; return of.apply(this, arguments); }; HP.blur = function () { if (W.__kwFoc === this) W.__kwFoc = null; return ob.apply(this, arguments); }; } catch (x) { }
   W.document.addEventListener('focusin', e => { W.__kwFoc = e.target; }, true);
-  W.addEventListener('error', ev => { if (ev.error || ev.message) { const e = ev.error || { name: 'Error', message: ev.message }; try { e.__line = ev.lineno; e.__file = (ev.filename || '').replace(/^.*\//, '') || null; } catch (x) { } onErr(e); } ev.preventDefault(); });
+  W.addEventListener('error', ev => { if (ev.error || ev.message) { const e = ev.error || { name: 'Error', message: ev.message }; try { let ln = ev.lineno, f = (ev.filename || '').replace(/^.*\//, '') || null; const L = W.__kwLines || {}; if (f && L[f] && ln > L[f][1]) ln = ln - L[f][0] + 1; else if (!f || /srcdoc/.test(f)) { for (const k in L) if (ln >= L[k][0] && ln < L[k][0] + L[k][1]) { f = k; ln = ln - L[k][0] + 1; } } e.__line = ln; e.__file = f; } catch (x) { } onErr(e); } ev.preventDefault(); });
   W.addEventListener('unhandledrejection', ev => { onErr(ev.reason instanceof Error ? ev.reason : { name: 'Error', message: String(ev.reason) }); ev.preventDefault(); });
   /* okna dialogowe */
   const prompts = (cfg.prompts || []).slice();
@@ -314,6 +314,9 @@ KWEB.compose = function (files, o = {}) {
   BASE = main ? dirOf(main) : ''; html = inlineAssets(html, files); BASE = '';
   html = insertAfterHeadOpen(html, hook + base);
   html = insertBeforeBodyEnd(html, DEFERRED.join('') + runner);
+  // początki skryptów uczniów w dokumencie – do przeliczania numerów linii w błędach (Chrome czasem podaje linię dokumentu)
+  const LN = {}; html.replace(/<script data-file="([^"]+)"[^>]*>/g, (m, f, at) => { const pre = html.slice(0, at + m.length); LN[f] = [pre.split('\n').length, String(files[f] || '').split('\n').length]; return m; });
+  html = html.replace(hook, () => hook + `<script data-kw="1">window.__kwLines=${JSON.stringify(LN).replace(/</g, '\\u003c')}</script>`);
   return { html, id, main };
 };
 
