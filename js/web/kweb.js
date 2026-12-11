@@ -16,14 +16,28 @@ const VENDOR = KWEB.VENDOR = KWEB.VENDOR || {};   // { bootstrapCss, bootstrapJs
 const escScript = s => String(s).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const lc = s => String(s || '').toLowerCase();
 const baseName = p => String(p || '').replace(/^\.?\//, '').replace(/[?#].*$/, '');
-function fileOf(files, href) {
-  const n = baseName(href); if (files[n] !== undefined) return n;
-  const k = Object.keys(files).find(f => lc(f) === lc(n)); return k || null;
+let BASE = '';   // katalog pliku, względem którego liczymy ścieżki (strona główna albo plik CSS)
+const dirOf = p => { const i = String(p).lastIndexOf('/'); return i < 0 ? '' : String(p).slice(0, i + 1); };
+function resolvePath(href, base) {
+  let h = String(href || '').replace(/[?#].*$/, '');
+  if (/^[a-z][\w+.-]*:|^\/\//i.test(h)) return null;      // adres bezwzględny (https:, data:, //host)
+  const parts = (h.startsWith('/') ? h.slice(1) : base + h).split('/'); const out = [];
+  for (const x of parts) { if (x === '' || x === '.') continue; if (x === '..') { if (!out.length) return null; out.pop(); } else out.push(x); }
+  return out.join('/');
 }
+function fileOf(files, href, base) {
+  const p = resolvePath(href, base === undefined ? BASE : base); if (p === null) return null;
+  if (files[p] !== undefined) return p;
+  const k = Object.keys(files).find(f => lc(f) === lc(p)); if (k) return k;
+  // projekt bez folderów: wystarczy sama nazwa pliku (zgodność ze starszymi zadaniami)
+  if (!Object.keys(files).some(f => f.includes('/'))) { const n = baseName(href).split('/').pop(); return Object.keys(files).find(f => lc(f) === lc(n)) || null; }
+  return null;
+}
+KWEB.resolvePath = resolvePath;
 // zamienia <link href="style.css"> i <script src="app.js"> na treść plików projektu; Bootstrap z CDN → kopia lokalna
 let DEFERRED = [];
 function inlineAssets(html, files) {
-  DEFERRED = [];
+  DEFERRED = []; const STY = [];
   html = html.replace(/<link\b[^>]*>/gi, tag => {
     if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
     const m = /href\s*=\s*["']([^"']+)["']|href\s*=\s*([^\s>]+)/i.exec(tag); if (!m) return tag;
@@ -31,9 +45,10 @@ function inlineAssets(html, files) {
     // element <link> zostaje (dla sond i podglądu struktury), ale z pustym adresem; treść pliku trafia do <style>
     const keep = tag.replace(/\shref\s*=\s*(["'])[^"']*\1|\shref\s*=\s*[^\s>]+/i, ` href="data:text/css," data-kw-href="${href.replace(/"/g, '&quot;')}"`);
     if (/bootstrap(\.min)?\.css/i.test(href)) return VENDOR.bootstrapCss ? `${keep}<style data-file="bootstrap.min.css">${VENDOR.bootstrapCss}</style>` : tag;
-    const f = fileOf(files, href); if (!f) return keep;
+    const f = fileOf(files, href); if (!f) return keep + `<script>console.error("GET ${href.replace(/["\\<]/g, '')} net::ERR_FILE_NOT_FOUND")</script>`;
     const media = (/media\s*=\s*["']([^"']+)["']/i.exec(tag) || [])[1];
-    return `${keep}<style data-file="${f}"${media ? ` media="${media}"` : ''}>${withData(String(files[f]), files).replace(/\r?\n/g, ' ')}</style>`;
+    const b0 = BASE; BASE = dirOf(f); const css = withData(String(files[f]), files).replace(/\r?\n/g, ' '); BASE = b0;
+    STY.push(`<style data-file="${f}"${media ? ` media="${media}"` : ''}>${css}</style>`); return `${keep}\u0001S${STY.length - 1}\u0001`;
   });
   html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (all, a, src, b) => {
     if (/bootstrap(\.bundle)?(\.min)?\.js/i.test(src)) return VENDOR.bootstrapJs ? `<script data-file="bootstrap.bundle.min.js">${escScript(VENDOR.bootstrapJs)}</script>` : '';
@@ -44,7 +59,7 @@ function inlineAssets(html, files) {
     if (defer && !mod) { DEFERRED.push(`<script data-file="${f}">${body}</script>`); return ''; }
     return `<script data-file="${f}"${mod ? ' type="module"' : ''}>${body}</script>`;
   });
-  return withData(html, files);
+  return withData(html, files).replace(/\u0001S(\d+)\u0001/g, (m, i) => STY[+i]);
 }
 // obrazy, dźwięki i inne pliki projektu zapisane jako data:… – podmieniamy ścieżki w atrybutach i w url(…)
 function withData(text, files) {
@@ -249,6 +264,7 @@ function RUNNER(cfg) {
       case 'errors': return W.__kwErrs.map(e => e.name).join(',');
       case 'submit': return W.__kwSubmits.map(s => s.method + ' ' + (s.action || '(ta strona)') + '?' + s.q).join('\n');
       case 'nav': return W.__kwNav.join('\n');
+      case 'paths': return (cfg.refs || []).join('\n');
       case 'store': { const a = W.localStorage.__all ? W.localStorage.__all() : {}; return Object.keys(a).sort().map(k => k + '=' + a[k]).join('\n'); }
       case 'js': try { const v = (0, eval)(rest); return typeof v === 'string' ? v : JSON.stringify(v); } catch (e) { return 'ERR ' + e.name; }
       case 'focus': { const a = D.activeElement; return a && a !== D.body ? (a.id || a.name || a.tagName.toLowerCase()) : ''; }
@@ -287,9 +303,10 @@ KWEB.compose = function (files, o = {}) {
   // skrypty w jednej linii (eval napisu), żeby numery linii w błędach zgadzały się z plikiem ucznia
   const oneLine = (fn, c) => `<script data-kw="1">(0,eval)(${escScript(JSON.stringify('(' + fn.toString() + ')(' + JSON.stringify(c) + ')'))})</script>`;
   const hook = oneLine(HOOK, cfg);
-  const runner = oneLine(RUNNER, { id, check: cfg.check, steps: cfg.steps, probes: cfg.probes, settle: cfg.settle });
+  const refs = []; if ((o.probes || []).includes('paths')) { const b = main ? dirOf(main) : ''; String(html).replace(/<(a|img|link|script|source|video|audio|iframe)\b[^>]*?\s(href|src)\s*=\s*["']([^"']*)["']/gi, (m, t, at, v) => { if (/^(#|mailto:|tel:|javascript:)/i.test(v) || v === '') return m; const r = resolvePath(v, b); refs.push(t.toLowerCase() + ' ' + v + ' → ' + (r === null ? (/^[a-z]+:|^\/\//i.test(v) ? 'url' : 'poza witryną') : (() => { const f = fileOf(files, v, b); return !f || f.toLowerCase() !== r.toLowerCase() ? 'brak pliku' : f !== r ? 'inna wielkość liter: ' + f : r; })())); return m; }); }
+  const runner = oneLine(RUNNER, { id, check: cfg.check, steps: cfg.steps, probes: cfg.probes, settle: cfg.settle, refs });
   const base = o.css0 ? `<style data-kw="1">${o.css0}</style>` : '';
-  html = inlineAssets(html, files);
+  BASE = main ? dirOf(main) : ''; html = inlineAssets(html, files); BASE = '';
   html = insertAfterHeadOpen(html, hook + base);
   html = insertBeforeBodyEnd(html, DEFERRED.join('') + runner);
   return { html, id, main };

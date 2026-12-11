@@ -95,7 +95,8 @@ window.addEventListener('message', e => {
   else if (m.type === 'clear') P.log = [];
   else if (m.type === 'submit') { const r = m.rec; P.events.push(`📨 ${tr('pvSubmit')}: <code>${esc(r.method)} ${esc(r.action || (PL() ? '(ta strona)' : '(this page)'))}</code>${r.data.length ? '<table class="pv-fd">' + r.data.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</table>' : ` <span class="muted">${PL() ? '(brak pól z atrybutem name)' : '(no fields with a name)'}</span>`}`); }
   else if (m.type === 'nav') {
-    const f = Object.keys(P.files).find(x => x.toLowerCase() === String(m.href).replace(/^\.?\//, '').replace(/[?#].*$/, '').toLowerCase());
+    const cur = (P.o && P.o.main) || 'index.html'; const rp = KWEB.resolvePath(m.href, cur.includes('/') ? cur.slice(0, cur.lastIndexOf('/') + 1) : '');
+    const f = rp === null ? null : Object.keys(P.files).find(x => x.toLowerCase() === rp.toLowerCase());
     if (f && /\.html?$/i.test(f)) { P.o = Object.assign({}, P.o, { main: f }); const fr = document.getElementById('pvf-' + cssId(key)); if (fr) { delete fr.dataset.on; const box = document.getElementById('pvb-' + cssId(key)); if (box) { box.outerHTML = pvBox(key, P.files, P.o); mountPreviews(); } } return; }
     P.events.push(`🔗 ${tr('pvNav')}: <code>${esc(m.href)}</code>${/^https?:/.test(m.href) ? (PL() ? ' – w podglądzie strony zewnętrzne się nie otwierają' : ' – external pages do not open in the preview') : (PL() ? ' – tego pliku nie ma w projekcie' : ' – this file is not in the project')}`);
   }
