@@ -41,3 +41,4 @@ details.others{margin:8px 0}details.others summary{cursor:pointer;color:var(--mu
 .php-ctx ol.reqs{margin:2px 0 0 18px;padding:0}
 .php-ctx .fsf{display:inline-block;margin:2px 6px 2px 0;vertical-align:top}
 .php-ctx .fsf pre{margin:4px 0;padding:6px 8px;background:var(--editor,#fff);border:1px solid var(--line,#ccd);border-radius:4px;max-height:180px;overflow:auto;font-size:12px}
+.data-file{padding:10px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}.data-file img{max-width:100%;max-height:160px;display:block}

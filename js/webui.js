@@ -106,10 +106,12 @@ const _afterRender0 = afterRender;
 afterRender = function () { _afterRender0(); mountPreviews(); };
 
 /* ---------- bloki kodu z kartami plików ---------- */
+const isData = v => /^data:/.test(String(v || ''));
+function dataBlock(name, v, o = {}) { const img = /^data:image/.test(v); return `<div class="code"><div class="code-head">${fileIco(name)} <span>${esc(name)}</span><span class="sp"></span>${o.right || ''}</div><div class="data-file">${img ? `<img src="${esc(v)}" alt="${esc(name)}">` : `<span class="muted">${PL() ? 'plik binarny' : 'binary file'}</span>`}</div></div>`; }
 function filesView(key, files, o = {}) {
   const names = fileSort(Object.keys(files)); if (!names.length) return '';
   const cur = V.ftab[key] && files[V.ftab[key]] !== undefined ? V.ftab[key] : (o.cur && files[o.cur] !== undefined ? o.cur : names[0]);
-  const blk = codeBlock(String(files[cur]).replace(/\s+$/, ''), Object.assign({ title: cur, lang: langOfFile(cur) }, o));
+  const blk = isData(files[cur]) ? dataBlock(cur, files[cur], o) : codeBlock(String(files[cur]).replace(/\s+$/, ''), Object.assign({ title: cur, lang: langOfFile(cur) }, o));
   return names.length > 1 ? `<div class="code-files"><div class="ftabs">${names.map(f => `<button class="ftab ${f === cur ? 'on' : ''}" data-act="ftab" data-a="${esc(key)}|${esc(f)}">${fileIco(f)} ${esc(f)}</button>`).join('')}</div>${blk}</div>` : blk;
 }
 
@@ -209,7 +211,7 @@ taskView = function (t, ts) {
     h += ckInfo(t.ck);
     h += `<div class="code-files">${names.length > 1 ? `<div class="ftabs">${names.map(f => `<button class="ftab ${f === cur ? 'on' : ''}" data-act="ftab" data-a="${esc(t.id)}|${esc(f)}">${fileIco(f)} ${esc(f)}${eds.includes(f) ? ' ✏️' : ' 🔒'}</button>`).join('')}</div>` : ''}`;
     if (canEdit) h += `<div class="code"><div class="code-head">${fileIco(cur)} <span>${esc(cur)}</span><span class="chip acc">✏️ ${tr('yourFile')}</span><span class="sp"></span><button class="btn sm ghost" data-act="resetcode">${tr('reset')}</button></div>${editorHtml('ed', files[cur], 10, langOfFile(cur))}</div>`;
-    else h += codeBlock(String(files[cur]).replace(/\s+$/, ''), { title: cur + (PL() ? ' (tylko do odczytu)' : ' (read-only)'), lang: langOfFile(cur) });
+    else h += isData(files[cur]) ? dataBlock(cur, files[cur]) : codeBlock(String(files[cur]).replace(/\s+$/, ''), { title: cur + (PL() ? ' (tylko do odczytu)' : ' (read-only)'), lang: langOfFile(cur) });
     h += `</div>`;
     h += `<div class="row-btns"><button class="btn" data-act="runcode" style="color:var(--ok)" ${A.busy ? 'disabled' : ''}>▶ ${tr('runPage')}</button><button class="btn pri" data-act="checkcode" ${A.busy ? 'disabled' : ''}>${A.busy ? '⏳ ' + tr('checking') : tr('check')}</button>${t.hint ? `<button class="btn ghost" data-act="hint">${tr('hint')}</button>` : ''}${((S.done[t.id] && S.done[t.id].tries >= 2) || done) ? `<button class="btn ghost" data-act="showsol">${tr('showSol')}</button>` : ''}</div>`;
     if (A.hint) h += `<div class="pybox l">💡 ${t.hint}</div>`;

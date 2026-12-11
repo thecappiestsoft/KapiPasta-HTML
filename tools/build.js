@@ -91,6 +91,7 @@ const job = (files, o) => { JOBS.push({ files, o }); return JOBS.length - 1; };
       if (t.prompts) ck.prompts = t.prompts.map(p => tx(pickT(p, lg), lg));
       if (t.storage) ck.storage = JSON.parse(tx(JSON.stringify(t.storage), lg));
       if (t.valid) ck.valid = true;
+      if (t.main) ck.main = t.main;
       return ck;
     };
     const mainOf = f => (f['index.html'] !== undefined ? 'index.html' : Object.keys(f).find(n => /\.html?$/i.test(n)));
@@ -144,7 +145,7 @@ const job = (files, o) => { JOBS.push({ files, o }); return JOBS.length - 1; };
                 case 'quiz': {
                   if (t.kind === 'out') {
                     const files = filesOf(t.files, t, lg); for (const f in files) files[f] = solOf(files[f]);
-                    o.files = files; o.main = mainOf(files);
+                    o.files = files; o.main = t.main || mainOf(files);
                     const ck = ckOf(t, lg); const read = t.read || (LANG === 'js' ? 'console' : 'text'); ck.probes = [read];
                     if (t.steps || t.prompts || t.storage) o.ck = Object.assign({}, ck);
                     const j = job(files, ck);

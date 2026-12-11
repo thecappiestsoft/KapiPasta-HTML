@@ -31,7 +31,7 @@ function inlineAssets(html, files) {
     if (/bootstrap(\.min)?\.css/i.test(href)) return VENDOR.bootstrapCss ? `<style data-file="bootstrap.min.css">${VENDOR.bootstrapCss}</style>` : tag;
     const f = fileOf(files, href); if (!f) return `<!-- brak pliku ${href} -->`;
     const media = (/media\s*=\s*["']([^"']+)["']/i.exec(tag) || [])[1];
-    return `<style data-file="${f}"${media ? ` media="${media}"` : ''}>${String(files[f]).replace(/\r?\n/g, ' ')}</style>`;
+    return `<style data-file="${f}"${media ? ` media="${media}"` : ''}>${withData(String(files[f]), files).replace(/\r?\n/g, ' ')}</style>`;
   });
   html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (all, a, src, b) => {
     if (/bootstrap(\.bundle)?(\.min)?\.js/i.test(src)) return VENDOR.bootstrapJs ? `<script data-file="bootstrap.bundle.min.js">${escScript(VENDOR.bootstrapJs)}</script>` : '';
@@ -42,8 +42,16 @@ function inlineAssets(html, files) {
     if (defer && !mod) { DEFERRED.push(`<script data-file="${f}">${body}</script>`); return ''; }
     return `<script data-file="${f}"${mod ? ' type="module"' : ''}>${body}</script>`;
   });
-  return html;
+  return withData(html, files);
 }
+// obrazy, dźwięki i inne pliki projektu zapisane jako data:… – podmieniamy ścieżki w atrybutach i w url(…)
+function withData(text, files) {
+  const data = Object.keys(files).filter(f => /^data:/.test(String(files[f])));
+  if (!data.length) return text;
+  return String(text).replace(/\b(src|href|poster|srcset|data)\s*=\s*(["'])([^"']+)\2/gi, (m, at, q, v) => { const f = fileOf(files, v); return f && data.includes(f) ? `${at}=${q}${String(files[f]).trim()}${q}` : m; })
+    .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (m, q, v) => { const f = fileOf(files, v); return f && data.includes(f) ? `url("${String(files[f]).trim()}")` : m; });
+}
+KWEB.withData = withData;
 function insertAfterHeadOpen(html, s) {
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, m => m + s);
   if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, m => m + '<head>' + s + '</head>');
